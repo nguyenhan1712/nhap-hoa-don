@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập hóa đơn và sao kê</title>
+<meta name="claude:search" content="Công cụ kế toán chạy trên trình duyệt: thả hóa đơn điện tử PDF hoặc XML để lập bảng kê hóa đơn đầu vào, thả sao kê ngân hàng (kể cả bản scan) để tách từng giao dịch, rồi xuất Excel. Có ô tra cứu và phần đối chiếu với danh sách hóa đơn dán vào để tìm hóa đơn còn thiếu. Giao diện hai thẻ với vùng thả file lớn, bảng sửa được và các ô tổng tiền.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f3,#271d19);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#6b5d57,#b9a8a0);--line:light-dark(#efc6bb,#4a3830);--teal:light-dark(#0d7680,#4fc0c9);--claret:light-dark(#990f3d,#ff7aa3);--warn:light-dark(#fff1c2,#4a3a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px}
+h2{font-weight:800;font-size:22px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+button,.btn{font:600 15px/1 "Libre Franklin",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.chinh,.btn.chinh{background:var(--teal);border-color:var(--teal);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,.tha:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+input,select{font:16px "Libre Franklin",system-ui,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:0}
+.the{display:flex;gap:4px;margin-top:18px;flex-wrap:wrap}
+.the a{font-weight:600;text-decoration:none;color:var(--ink);padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
+.the a[aria-current=page]{background:var(--card)}
+</style>
+<header class="band">
+  <div class="wrap">
+    <h1>Nhập hóa đơn và sao kê</h1>
+    <p class="mute">Thả file vào là có bảng Excel. Mọi file được đọc ngay trên máy của bạn, không gửi đi đâu.</p>
+    <nav class="the">
+      <a href="#hoa-don" id="th-hd">Hóa đơn đầu vào</a>
+      <a href="#sao-ke" id="th-sk">Sao kê ngân hàng</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main.band{background:var(--card);min-height:70vh}
+.tha{display:grid;place-items:center;text-align:center;border:3px dashed var(--teal);border-radius:16px;padding:clamp(28px,6vw,64px) 16px;cursor:pointer;background:light-dark(#fff,#1f1714);transition:background .15s}
+.tha.gon{padding:18px 16px;margin-bottom:18px}.tha.gon svg{width:36px;height:36px}.tha.gon b{font-size:18px;margin:4px 0}
+.tha.keo{background:light-dark(#e3f4f5,#10292b)}
+.tha b{display:block;font-size:clamp(20px,3vw,28px);font-weight:800;line-height:1.15;margin:12px 0 6px}
+.tha svg{width:64px;height:64px}
+.hang{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:18px 0}
+.hang label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.so{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;margin:22px 0 10px;background:var(--line);border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.so div{background:var(--card);padding:12px 16px}
+.so span{display:block;font-size:13px;color:var(--mute)}
+.so strong{font-size:clamp(22px,3vw,30px);font-weight:800;font-variant-numeric:tabular-nums}
+.so .nhan strong{color:var(--teal)}
+.nhat{list-style:none;margin:10px 0;padding:0;font-size:14px;max-height:180px;overflow:auto}
+.nhat li{padding:4px 0;border-bottom:1px solid var(--line)}
+.ok{color:var(--teal);font-weight:600}.loi{color:var(--claret);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.vang td{background:var(--warn)}
+td input{min-height:36px;width:100%;font-size:14px}
+td .xoa{min-height:36px;padding:0 10px;border-width:1px}
+.lu{display:block;font-size:12px;color:var(--claret)}
+.tien{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.tien i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.kt{display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0;font-weight:600}
+.an{display:none!important}
+.tra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 8px}
+.tra input{flex:1 1 280px}
+.tra .mute{font-size:14px}
+details.dc{margin:8px 0 16px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.dc summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details.dc textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);margin:8px 0}
+.kqdc h3{font-size:16px;margin:14px 0 6px}.kqdc ul{margin:0;padding-left:20px;font-size:14px}.kqdc li{margin:2px 0}
+mark{background:light-dark(#ffe08a,#6b5200);color:inherit;border-radius:2px}
+.luu{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:-6px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.luu label{display:grid;gap:4px;font-size:14px;color:var(--mute);flex:1 1 220px}
+.luu .noi{flex:2 1 260px;font-size:14px}.luu .noi b{display:block;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.luu .bao{flex-basis:100%;font-size:14px;margin:0}
+#hop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+#hop>div{background:var(--card);color:var(--ink);border-radius:14px;width:min(640px,100%);max-height:90vh;display:flex;flex-direction:column;padding:18px;gap:10px}
+#hop ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border:1px solid var(--line);border-radius:8px;min-height:160px}
+#hop li button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;justify-content:flex-start;font-weight:400}
+#hop .duong{font-weight:600;overflow-wrap:anywhere}
+#hop .nhanh{display:flex;flex-wrap:wrap;gap:6px}#hop .nhanh button{min-height:36px;padding:0 12px;border-width:1px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tha .btn{margin-top:14px}
+.tha.gon .btn{margin-top:8px}
+.trong{padding:30px 0;text-align:center;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<main class="band">
+  <div class="wrap">
+
+    <section id="v-hd">
+      <div class="tha" id="tha-hd" tabindex="0" role="button" aria-label="Chọn hoặc thả file hóa đơn">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="36" height="48" rx="4" fill="var(--teal)"/><rect x="18" y="16" width="20" height="3" fill="#fff"/><rect x="18" y="24" width="24" height="3" fill="#fff"/><rect x="18" y="32" width="16" height="3" fill="#fff"/><circle cx="46" cy="46" r="13" fill="var(--claret)"/><path d="M46 39v14M39 46h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <b>Thả hóa đơn PDF hoặc XML vào đây</b>
+        <span class="mute">hoặc chọn file trên máy – chọn được nhiều file một lúc</span>
+        <label class="btn chinh" for="f-hd">Chọn file hóa đơn</label>
+      </div>
+      <input type="file" id="f-hd" class="vh" accept=".pdf,.xml,application/pdf,text/xml" multiple>
+      <input type="file" id="f-bk" class="vh" accept=".xlsx">
+
+      <div class="hang">
+        <label>MST đơn vị mua<input id="mst" inputmode="numeric" value="0312728436"></label>
+        <label style="flex:1 1 260px">Tiêu đề bảng kê<input id="tieude" placeholder="tự đặt theo ngày hóa đơn"></label>
+        <button id="b-mo" type="button">Mở bảng kê đang có</button>
+        <button id="b-tai" class="chinh" type="button" disabled>Tải Excel bảng kê</button>
+        <button id="b-xoa" type="button">Xóa hết</button>
+      </div>
+      <div class="luu" id="luu-hd">
+        <div class="noi">Lưu vào<b id="noi-hd">thư mục Tải về của trình duyệt</b></div>
+        <label>Tên file<input id="ten-hd" spellcheck="false"></label>
+        <button type="button" class="chon-noi">Chọn nơi lưu</button>
+        <p class="bao mute an" id="bao-hd"></p>
+      </div>
+
+      <div class="so">
+        <div><span>Số hóa đơn</span><strong id="s-n">0</strong></div>
+        <div><span>Tiền hàng</span><strong id="s-e">0</strong></div>
+        <div><span>Thuế GTGT</span><strong id="s-f">0</strong></div>
+        <div class="nhan"><span>Tổng thanh toán</span><strong id="s-g">0</strong></div>
+      </div>
+      <ul class="nhat" id="nhat-hd"></ul>
+
+      <div class="tra">
+        <input id="tra-hd" type="search" placeholder="Tra cứu: số hóa đơn, ký hiệu, MST, tên người bán, số tiền, ngày…" aria-label="Tra cứu hóa đơn trong bảng kê">
+        <span class="mute" id="tra-hd-kq"></span>
+      </div>
+      <details class="dc" id="dc">
+        <summary>Đối chiếu với danh sách hóa đơn khác (vd. bảng tải từ cổng hóa đơn điện tử)</summary>
+        <p class="mute" style="font-size:14px;margin-top:8px">Mở file Excel danh sách hóa đơn, bôi đen các dòng (có thể cả dòng tiêu đề), bấm Ctrl+C rồi dán vào ô dưới. Hoặc gõ mỗi dòng một số hóa đơn. App tự nhận ra ký hiệu, số hóa đơn, MST người bán và tổng tiền trong từng dòng.</p>
+        <textarea id="dc-vao" spellcheck="false" placeholder="Dán danh sách vào đây"></textarea>
+        <div class="nhanh" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="chinh" id="dc-b">Đối chiếu</button><button type="button" id="dc-xoa">Xóa ô dán</button></div>
+        <div class="kqdc" id="dc-kq"></div>
+      </details>
+
+      <div class="scroll">
+        <table class="stack" id="bang-hd">
+          <thead><tr><th>#</th><th>Ngày</th><th>Ký hiệu – số</th><th>Người bán</th><th>Nội dung</th><th>Tiền hàng</th><th>Thuế</th><th>Tổng</th><th>Ghi chú thuế</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="trong" id="trong-hd">Chưa có hóa đơn. Thả file vào ô phía trên, hoặc mở bảng kê đang làm dở để nhập tiếp.</p>
+    </section>
+
+    <section id="v-sk" class="an">
+      <div class="tha" id="tha-sk" tabindex="0" role="button" aria-label="Chọn hoặc thả file sao kê">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="12" width="52" height="40" rx="5" fill="var(--teal)"/><rect x="6" y="20" width="52" height="6" fill="var(--ink)" opacity=".35"/><rect x="12" y="34" width="22" height="4" fill="#fff"/><rect x="12" y="42" width="14" height="4" fill="#fff"/><rect x="40" y="34" width="12" height="12" rx="2" fill="var(--claret)"/></svg>
+        <b>Thả sao kê ngân hàng (PDF) vào đây</b>
+        <span class="mute">PDF tải từ ngân hàng điện tử hoặc bản scan – bản scan mất vài giây mỗi trang</span>
+        <label class="btn chinh" for="f-sk">Chọn file sao kê</label>
+      </div>
+      <input type="file" id="f-sk" class="vh" accept=".pdf,application/pdf">
+
+      <div id="tien-sk" class="an">
+        <div class="tien"><i id="tien-i"></i></div>
+        <p class="mute" id="tien-t"></p>
+      </div>
+
+      <div id="kq-sk" class="an">
+        <h2 id="sk-ten"></h2>
+        <p class="mute" id="sk-tt"></p>
+        <div class="so">
+          <div><span>Giao dịch</span><strong id="k-n">0</strong></div>
+          <div><span>Tiền ra</span><strong id="k-no">0</strong></div>
+          <div class="nhan"><span>Tiền vào</span><strong id="k-co">0</strong></div>
+          <div><span>Số dư cuối kỳ</span><strong id="k-du">0</strong></div>
+        </div>
+        <div class="kt" id="k-kt"></div>
+        <div class="hang">
+          <input id="tra-sk" type="search" placeholder="Tra cứu: nội dung, tên đối ứng, số tiền, ngày…" aria-label="Tra cứu giao dịch" style="flex:1 1 260px">
+          <span class="mute" id="tra-sk-kq" style="font-size:14px"></span>
+          <label><span><input type="checkbox" id="chi-vang" style="min-height:auto;width:20px;height:20px;vertical-align:middle"> Chỉ hiện dòng cần xem lại</span></label>
+          <button id="b-tai-sk" class="chinh" type="button">Tải Excel sao kê</button>
+        </div>
+        <div class="luu" id="luu-sk">
+        <div class="noi">Lưu vào<b id="noi-sk">thư mục Tải về của trình duyệt</b></div>
+        <label>Tên file<input id="ten-sk" spellcheck="false"></label>
+        <button type="button" class="chon-noi">Chọn nơi lưu</button>
+        <p class="bao mute an" id="bao-sk"></p>
+      </div>
+        <div class="scroll">
+          <table class="stack" id="bang-sk">
+            <thead><tr><th>#</th><th>Ngày</th><th>Nội dung</th><th>Tiền ra</th><th>Tiền vào</th><th>Số dư</th><th>Đối ứng</th><th>Phân loại</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<div id="hop" class="an" role="dialog" aria-modal="true" aria-labelledby="hop-td">
+  <div>
+    <h2 id="hop-td">Chọn nơi lưu file Excel</h2>
+    <div id="hop-noi"></div>
+  </div>
+</div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/exceljs.min.js"></script>
+<script src="hoadon.js"></script>
+<script src="saoke.js"></script>
+<script src="xuat.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const vnd = n => (n || 0).toLocaleString('vi-VN');
+  const ngayVN = s => s ? s.split('-').reverse().join('/') : '';
+  const KHOA_LUU = 'nhap-hoa-don-v1';
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.js', location.href).href;
+
+  let ds = [];            // hóa đơn trong bảng kê
+  let sk = null;          // kết quả sao kê đang xem
+  let tenSk = '';
+  let dl = null;          // downloads capability
+
+  // ------------------------------------------------ lưu trên máy (tiện lợi, không bắt buộc)
+  function luu() {
+    try { localStorage.setItem(KHOA_LUU, JSON.stringify({ ds, mst: $('mst').value, tieude: $('tieude').value })); } catch (e) {}
+  }
+  function nap(d) {
+    if (!d) return;
+    if (Array.isArray(d.ds)) ds = d.ds;
+    if (d.mst) $('mst').value = d.mst;
+    if (d.tieude) $('tieude').value = d.tieude;
+  }
+  try { nap(JSON.parse(localStorage.getItem(KHOA_LUU) || 'null')); } catch (e) {}
+
+  // ------------------------------------------------ thẻ
+  function veThe() {
+    const sao = location.hash === '#sao-ke';
+    $('v-hd').classList.toggle('an', sao);
+    $('v-sk').classList.toggle('an', !sao);
+    $('th-hd').toggleAttribute('aria-current', !sao); if (!sao) $('th-hd').setAttribute('aria-current', 'page');
+    $('th-sk').toggleAttribute('aria-current', sao); if (sao) $('th-sk').setAttribute('aria-current', 'page');
+  }
+  addEventListener('hashchange', veThe);
+  veThe();
+
+  // ------------------------------------------------ vùng thả file
+  function vungTha(vung, input, xuLy) {
+    vung.addEventListener('click', e => { if (!e.target.closest('label')) input.click(); });
+    vung.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+    vung.addEventListener('dragover', e => { e.preventDefault(); vung.classList.add('keo'); });
+    vung.addEventListener('dragleave', () => vung.classList.remove('keo'));
+    vung.addEventListener('drop', e => { e.preventDefault(); vung.classList.remove('keo'); xuLy([...e.dataTransfer.files]); });
+    input.addEventListener('change', () => { xuLy([...input.files]); input.value = ''; });
+  }
+
+  // ------------------------------------------------ đọc chữ PDF
+  async function moPdf(file) {
+    return pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  }
+  async function itemsTrang(pg) {
+    const vp = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent();
+    return { vp, items: tc.items.map(i => { const h = Math.abs(i.transform[3]) || i.height; return { str: i.str, x: i.transform[4], w: i.width, h, y: vp.height - i.transform[5] - h }; }) };
+  }
+
+  // ------------------------------------------------ HÓA ĐƠN
+  const cfgHd = () => ({ mstMua: $('mst').value.trim(), nhaCungCap: HoaDon.NHA_CUNG_CAP });
+  function ghiNhat(lop, s) {
+    const li = document.createElement('li');
+    li.className = lop; li.textContent = s;
+    $('nhat-hd').prepend(li);
+  }
+  async function docHd(files) {
+    const cfg = cfgHd(), da = new Set(ds.map(HoaDon.khoa));
+    let them = 0;
+    for (const f of files) {
+      try {
+        let h;
+        if (/\.xml$/i.test(f.name)) h = HoaDon.docXml(await f.text(), f.name, cfg);
+        else if (/\.pdf$/i.test(f.name)) {
+          const doc = await moPdf(f), phan = [];
+          for (let p = 1; p <= doc.numPages; p++) phan.push(HoaDon.dungDong((await itemsTrang(await doc.getPage(p))).items));
+          h = HoaDon.docChuHoaDon(phan.join('\n'), f.name, cfg);
+        } else { ghiNhat('loi', `✗ ${f.name}: chỉ nhận file .pdf hoặc .xml`); continue; }
+        const k = HoaDon.khoa(h);
+        if (da.has(k)) { ghiNhat('', `= ${h.kyHieu}-${h.so}: đã có trong bảng kê, bỏ qua`); continue; }
+        da.add(k); ds.push(h); them++;
+        ghiNhat('ok', `✓ ${h.kyHieu}-${h.so} · ${ngayVN(h.ngay)} · ${h.ten.slice(0, 40)} · ${vnd(h.tong)}đ` + (h.canhBao.length ? ` (lưu ý: ${h.canhBao.join('; ')})` : ''));
+      } catch (e) {
+        ghiNhat('loi', `✗ ${f.name}: ${e.message} – cần nhập tay`);
+      }
+    }
+    if (them) { canhBaoQuy(); veHd(); luu(); }
+  }
+  function canhBaoQuy() {
+    const q = ($('tieude').value.match(/QUÝ\s*(\d)\s*\/\s*(\d{4})/i) || []);
+    const qq = q[1] ? `${q[1]}/${q[2]}` : Xuat.quyCua(ds);
+    for (const h of ds) {
+      if (!h.ngay) continue;
+      const [y, m] = h.ngay.split('-').map(Number);
+      const s = `ngày lập không thuộc quý ${qq}`;
+      h.canhBao = (h.canhBao || []).filter(x => !x.startsWith('ngày lập không thuộc quý'));
+      if (`${Math.floor((m - 1) / 3) + 1}/${y}` !== qq) h.canhBao.push(s);
+    }
+  }
+  const sapXep = () => ds.sort((a, b) => (a.ngay || '9').localeCompare(b.ngay || '9') || String(a.kyHieu).localeCompare(String(b.kyHieu)) ||
+    (parseInt(String(a.so).replace(/\D/g, '')) || 0) - (parseInt(String(b.so).replace(/\D/g, '')) || 0));
+  function veHd() {
+    sapXep();
+    const t = k => ds.reduce((s, h) => s + (h[k] || 0), 0);
+    $('s-n').textContent = ds.length;
+    $('s-e').textContent = vnd(t('tienHang'));
+    $('s-f').textContent = vnd(t('tienThue'));
+    $('s-g').textContent = vnd(t('tong'));
+    $('trong-hd').classList.toggle('an', ds.length > 0);
+    $('tha-hd').classList.toggle('gon', ds.length > 0);
+    $('b-tai').disabled = !ds.length;
+    datTenMacDinh();
+    if (!$('tieude').value && ds.length) $('tieude').placeholder = `BẢNG KÊ HÓA ĐƠN ĐẦU VÀO QUÝ ${Xuat.quyCua(ds)}`;
+    $('bang-hd').tBodies[0].innerHTML = ds.map((h, i) => `<tr data-r="${i}" class="${h.canhBao && h.canhBao.length ? 'vang' : ''}">
+      <td>${i + 1}</td><td>${esc(ngayVN(h.ngay))}</td><td>${esc(h.kyHieu)}-${esc(h.so)}</td>
+      <td>${esc(h.ten)}<span class="mute" style="display:block;font-size:12px">MST ${esc(h.mst)}</span></td>
+      <td><input data-i="${i}" data-k="noiDung" value="${esc(h.noiDung)}" aria-label="Nội dung hóa đơn ${i + 1}">${(h.canhBao || []).map(c => `<span class="lu">${esc(c)}</span>`).join('')}</td>
+      <td class="n">${vnd(h.tienHang)}</td><td class="n">${vnd(h.tienThue)}</td><td class="n"><b>${vnd(h.tong)}</b></td>
+      <td><input data-i="${i}" data-k="ghiChu" value="${esc(h.ghiChu)}" aria-label="Ghi chú thuế hóa đơn ${i + 1}"></td>
+      <td><button class="xoa" data-x="${i}" type="button" aria-label="Xóa hóa đơn ${i + 1}">Xóa</button></td></tr>`).join('');
+    locHd();
+  }
+
+  // ------------------------------------------------ tra cứu & đối chiếu
+  const bo = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const chiSo = t => String(t ?? '').replace(/\D/g, '');
+  const boSo0 = t => chiSo(t).replace(/^0+/, '');
+  function khop(q, chu, so, ma) {   // mọi từ trong q đều phải có trong chu; từ là số thì so với các số tiền / số HĐ / MST
+    return bo(q).split(/\s+/).filter(Boolean).every(w => {
+      const n = chiSo(w);
+      if (n && /^[\d.,]+$/.test(w)) return so.some(x => String(x) === n) || ma.some(x => x.includes(n)) || chu.includes(w);
+      return chu.includes(w);
+    });
+  }
+  const chuHd = h => bo([h.kyHieu, h.so, `${h.kyHieu}-${h.so}`, ngayVN(h.ngay), h.mst, h.ten, h.diaChi, h.noiDung, h.ghiChu].join(' | '));
+  function locHd() {
+    const q = $('tra-hd').value.trim();
+    let n = 0;
+    for (const tr of $('bang-hd').tBodies[0].rows) {
+      const h = ds[+tr.dataset.r];
+      const co = !q || khop(q, chuHd(h), [h.tong, h.tienHang, h.tienThue, boSo0(h.so)].map(String), [chiSo(h.mst), chiSo(h.so)]);
+      tr.classList.toggle('an', !co); if (co) n++;
+    }
+    $('tra-hd-kq').textContent = !q ? '' : n ? `Tìm thấy ${n} / ${ds.length} hóa đơn` : `Không có hóa đơn nào khớp “${q}” trong bảng kê – có thể chưa nhập`;
+    $('tra-hd-kq').className = q && !n ? 'loi' : 'mute';
+  }
+  $('tra-hd').addEventListener('input', locHd);
+
+  function tachDong(dong) {   // nhận ra ký hiệu, số HĐ, MST, tổng tiền trong một dòng dán từ Excel
+    const o = dong.split(/\t|;|\|| {2,}/).map(x => x.trim()).filter(x => x !== '');
+    if (!o.length) return null;
+    let kh = '', khI = -1, mst = '', so = '', tien = [];
+    o.forEach((c, i) => {
+      const m = c.replace(/\s/g, '').match(/^([12])?([CK]\d{2}[A-Z]{2,3})$/i);
+      if (m && khI < 0) { kh = m[2].toUpperCase(); khI = i; }
+    });
+    o.forEach((c, i) => {
+      const t = c.replace(/\s/g, '');
+      if (!mst && /^\d{10}(-\d{3})?$/.test(t)) { mst = t; return; }
+      if (/^\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/.test(t)) { tien.push(+t.replace(/[.,]\d{1,2}$/, m => /[.,]\d{3}$/.test(t) ? m : '').replace(/[.,]/g, '')); return; }
+    });
+    if (khI >= 0) { const sau = o.slice(khI + 1).find(c => /^\d{1,8}$/.test(c.replace(/\s/g, ''))); if (sau) so = sau; }
+    if (!so) {
+      const ung = o.filter((c, i) => /^\d{1,8}$/.test(c) && !(i === 0 && o.length > 2) && !(i === khI - 1));
+      if (o.length === 1 && /^\d{1,8}$/.test(o[0])) so = o[0]; else if (ung.length) so = ung[ung.length > 1 ? 0 : 0];
+    }
+    if (!so) return null;
+    if (/^\d{4,}$/.test(o[o.length - 1]) && o[o.length - 1] !== so && o[o.length - 1] !== mst) tien.push(+o[o.length - 1]);
+    return { kh, so: boSo0(so) || '0', mst, tong: tien.length ? Math.max(...tien) : null, goc: o.join(' · ') };
+  }
+  function doiChieu() {
+    const dong = $('dc-vao').value.split(/\r?\n/).map(tachDong).filter(Boolean);
+    const o = $('dc-kq');
+    if (!dong.length) { o.innerHTML = '<p class="loi">Chưa nhận ra số hóa đơn nào trong ô dán.</p>'; return; }
+    const dung = new Set(), thieu = [], lech = [], co = [];
+    for (const d of dong) {
+      const ung = ds.filter(h => boSo0(h.so) === d.so && (!d.kh || String(h.kyHieu).toUpperCase().endsWith(d.kh)) && (!d.mst || String(h.mst).split('-')[0] === d.mst.split('-')[0]));
+      if (!ung.length) { thieu.push(d); continue; }
+      ung.forEach(h => dung.add(h));
+      const h = ung[0];
+      if (d.tong != null && ![h.tong, h.tienHang].includes(d.tong)) lech.push([d, h]); else co.push([d, h]);
+    }
+    const thua = ds.filter(h => !dung.has(h));
+    const ten = d => `${d.kh ? d.kh + '-' : ''}${d.so}${d.mst ? ' · MST ' + d.mst : ''}${d.tong != null ? ' · ' + vnd(d.tong) + 'đ' : ''}`;
+    const tenH = h => `${h.kyHieu}-${h.so} · ${ngayVN(h.ngay)} · ${h.ten} · ${vnd(h.tong)}đ`;
+    o.innerHTML = `<p style="margin-top:12px"><b>Danh sách dán vào có ${dong.length} hóa đơn:</b>
+        <span class="ok">✓ ${co.length} khớp</span> · <span class="${thieu.length ? 'loi' : 'ok'}">✗ ${thieu.length} chưa có trong bảng kê</span> · <span class="${lech.length ? 'loi' : 'ok'}">! ${lech.length} lệch số tiền</span> ·
+        <span class="mute">${thua.length} hóa đơn trong bảng kê không có trong danh sách</span></p>` +
+      (thieu.length ? `<h3 class="loi">Chưa có trong bảng kê – cần nhập thêm</h3><ul>${thieu.map(d => `<li>${esc(ten(d))}</li>`).join('')}</ul>` : '') +
+      (lech.length ? `<h3 class="loi">Lệch số tiền</h3><ul>${lech.map(([d, h]) => `<li>${esc(ten(d))} – bảng kê ghi tổng ${esc(vnd(h.tong))}đ (tiền hàng ${esc(vnd(h.tienHang))}đ)</li>`).join('')}</ul>` : '') +
+      (thua.length ? `<details style="margin-top:12px"><summary><b>Có trong bảng kê nhưng không có trong danh sách (${thua.length})</b></summary><ul>${thua.map(h => `<li>${esc(tenH(h))}</li>`).join('')}</ul></details>` : '') +
+      (!thieu.length && !lech.length ? '<p class="ok" style="margin-top:8px">Mọi hóa đơn trong danh sách đều đã có trong bảng kê và khớp số tiền.</p>' : '');
+  }
+  $('dc-b').addEventListener('click', doiChieu);
+  $('dc-xoa').addEventListener('click', () => { $('dc-vao').value = ''; $('dc-kq').innerHTML = ''; });
+  $('bang-hd').addEventListener('input', e => { const i = e.target.dataset.i; if (i != null) { ds[+i][e.target.dataset.k] = e.target.value; luu(); } });
+  $('bang-hd').addEventListener('click', e => { const x = e.target.dataset.x; if (x != null) { const h = ds.splice(+x, 1)[0]; ghiNhat('', `– Đã xóa ${h.kyHieu}-${h.so}`); veHd(); luu(); } });
+  $('mst').addEventListener('input', luu);
+  $('tieude').addEventListener('input', () => { canhBaoQuy(); veHd(); luu(); });
+  let xoaChac = false;
+  $('b-xoa').addEventListener('click', () => {
+    if (!ds.length) return;
+    if (!xoaChac) { xoaChac = true; $('b-xoa').textContent = 'Bấm lần nữa để xóa hết'; setTimeout(() => { xoaChac = false; $('b-xoa').textContent = 'Xóa hết'; }, 4000); return; }
+    xoaChac = false; $('b-xoa').textContent = 'Xóa hết';
+    ds = []; $('nhat-hd').innerHTML = ''; veHd(); luu();
+  });
+  $('b-mo').addEventListener('click', () => $('f-bk').click());
+  $('f-bk').addEventListener('change', async () => {
+    const f = $('f-bk').files[0]; $('f-bk').value = '';
+    if (!f) return;
+    try {
+      const { ds: cu, tieuDe } = await Xuat.docBangKe(ExcelJS, await f.arrayBuffer());
+      const da = new Set(ds.map(HoaDon.khoa)); let n = 0;
+      for (const h of cu) if (!da.has(HoaDon.khoa(h))) { ds.push(h); da.add(HoaDon.khoa(h)); n++; }
+      if (tieuDe && !$('tieude').value) $('tieude').value = tieuDe;
+      ghiNhat('ok', `✓ Đã mở ${f.name}: thêm ${n} hóa đơn có sẵn`);
+      canhBaoQuy(); veHd(); luu();
+    } catch (e) { ghiNhat('loi', `✗ Không đọc được ${f.name}: ${e.message}`); }
+  });
+  // ------------------------------------------------ nơi lưu
+  // Trong app cài trên máy (Claude desktop): ghi thẳng vào thư mục người dùng chọn.
+  // Trên trình duyệt: file đi qua hộp xác nhận tải về, vào thư mục Tải về của trình duyệt.
+  let mt = null, cai = 'unavailable', win = false;
+  const trongClaude = !!(window.claude && window.claude.use);          // chạy trong claude.ai hay trên trang web riêng (GitHub Pages…)
+  const coHopLuu = !trongClaude && typeof window.showSaveFilePicker === 'function';  // Chrome / Edge có hộp "Lưu thành"
+  function taiVe(ten, buf) {   // ngoài Claude: tải file bằng cách thông thường của trình duyệt
+    const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = ten; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  const KHOA_NOI = 'nhap-hoa-don-noi-luu';
+  let noi = { hd: '', sk: '' };
+  try { Object.assign(noi, JSON.parse(localStorage.getItem(KHOA_NOI) || '{}')); } catch (e) {}
+  const sep = () => win ? '\\' : '/';
+  const noiDuong = (a, b) => a.replace(/[\\/]+$/, '') + sep() + b;
+  function veNoi() {
+    for (const k of ['hd', 'sk']) {
+      $('noi-' + k).textContent = mt && noi[k] ? noi[k] : coHopLuu ? 'bạn chọn thư mục mỗi lần bấm lưu' : 'thư mục Tải về của trình duyệt';
+    }
+  }
+  function bao(k, lop, chu, nut) {
+    const b = $('bao-' + k);
+    b.className = 'bao ' + lop; b.textContent = chu;
+    if (nut) { const x = document.createElement('button'); x.type = 'button'; x.textContent = nut.chu; x.style.marginLeft = '10px'; x.style.minHeight = '36px'; x.onclick = nut.lam; b.append(x); }
+  }
+  let ghiDe = null;
+  async function luuFile(k, buf) {
+    let ten = ($('ten-' + k).value.trim() || 'bang.xlsx').replace(/[\\/:*?"<>|]+/g, '_');
+    if (!/\.xlsx$/i.test(ten)) ten += '.xlsx';
+    if (mt && noi[k]) {
+      const duong = noiDuong(noi[k], ten);
+      try {
+        if (ghiDe !== duong && await mt.fs.exists(duong)) {
+          ghiDe = duong;
+          bao(k, 'loi', `Đã có file ${ten} trong thư mục này. Bấm nút lưu lần nữa để ghi đè, hoặc đổi tên file.`);
+          return;
+        }
+        ghiDe = null;
+        await mt.fs.writeFile(duong, new Uint8Array(buf));
+        bao(k, 'ok', `✓ Đã lưu ${duong}`, { chu: 'Mở thư mục', lam: () => mt.shell.showItemInFolder(duong).catch(() => {}) });
+      } catch (e) { ghiDe = null; bao(k, 'loi', 'Chưa lưu được: ' + (e.message || e)); }
+      return;
+    }
+    if (!trongClaude) {
+      if (coHopLuu) {
+        try {
+          const f = await window.showSaveFilePicker({ suggestedName: ten, id: 'luu-' + k, types: [{ description: 'Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] });
+          const w = await f.createWritable(); await w.write(new Blob([buf])); await w.close();
+          bao(k, 'ok', `✓ Đã lưu ${f.name}`);
+        } catch (e) { if (e && e.name !== 'AbortError') { taiVe(ten, buf); bao(k, 'mute', `Đã tải ${ten} về thư mục Tải về.`); } }
+      } else { taiVe(ten, buf); bao(k, 'mute', `Đã tải ${ten}. File nằm trong thư mục Tải về, trừ khi trình duyệt hỏi bạn chọn chỗ khác.`); }
+      return;
+    }
+    if (!dl) { bao(k, 'loi', 'Muốn tải file Excel, hãy mở trang này trong claude.ai, hoặc cài thành app trên máy để lưu thẳng vào thư mục.'); return; }
+    try { await dl.save({ filename: ten, data: new Blob([buf]) }); bao(k, 'mute', `Đã gửi ${ten} cho trình duyệt. File nằm trong thư mục Tải về, trừ khi trình duyệt hỏi bạn chọn chỗ khác.`); }
+    catch (e) { if (e && e.code !== 'declined') bao(k, 'loi', 'Chưa tải được file: ' + (e.message || e.code)); }
+  }
+
+  // hộp chọn nơi lưu
+  let hopK = 'hd', hopDuong = '';
+  const dongHop = () => { $('hop').classList.add('an'); };
+  $('hop').addEventListener('click', e => { if (e.target.id === 'hop') dongHop(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hop').classList.contains('an')) dongHop(); });
+  async function moHop(k) {
+    hopK = k;
+    $('hop').classList.remove('an');
+    const o = $('hop-noi');
+    if (!mt && !trongClaude) {
+      o.innerHTML = coHopLuu
+        ? `<p>Mỗi lần bấm <b>Tải Excel</b>, trình duyệt sẽ mở hộp <b>Lưu thành</b> để bạn chọn thư mục và đặt tên file. Lần sau hộp sẽ mở sẵn ở thư mục bạn chọn lần trước.</p><div class="nhanh"><button type="button" id="hop-dong">Đã hiểu</button></div>`
+        : `<p>Trình duyệt này tải file Excel vào thư mục Tải về. Muốn chọn nơi lưu mỗi lần tải:</p><p>Chrome / Edge: Cài đặt → Tải xuống (Downloads) → bật “Hỏi nơi lưu mỗi tệp trước khi tải xuống”. Firefox: Cài đặt → Tệp và ứng dụng → chọn “Luôn hỏi bạn nơi lưu tệp”.</p><div class="nhanh"><button type="button" id="hop-dong">Đã hiểu</button></div>`;
+      $('hop-dong').onclick = dongHop;
+      return;
+    }
+    if (!mt) {
+      o.innerHTML = `<p>Trang web chạy trong claude.ai không được tự mở hộp chọn thư mục, nên file Excel sẽ vào thư mục Tải về của trình duyệt.</p>
+        <p><b>Cách 1 – cài thành app trên máy:</b> app cài qua Claude desktop được lưu thẳng vào thư mục bạn chọn, và nhớ thư mục đó cho lần sau.</p>
+        <p id="hop-cai"></p>
+        <p><b>Cách 2 – để trình duyệt hỏi mỗi lần tải:</b> Chrome / Edge: Cài đặt → Tải xuống (Downloads) → bật “Hỏi nơi lưu mỗi tệp trước khi tải xuống”. Firefox: Cài đặt → Tệp và ứng dụng → chọn “Luôn hỏi bạn nơi lưu tệp”.</p>
+        <div class="nhanh"><button type="button" id="hop-dong">Đóng</button></div>`;
+      $('hop-dong').onclick = dongHop;
+      const hc = $('hop-cai');
+      if (cai === 'available') { const b = document.createElement('button'); b.className = 'chinh'; b.type = 'button'; b.textContent = 'Cài thành app trên máy'; b.onclick = () => mtCai.request().then(r => { if (r === 'installed') hc.textContent = 'Đang cài. Xong thì mở app từ danh sách ứng dụng của máy, rồi bấm “Chọn nơi lưu”.'; }).catch(() => {}); hc.append(b); }
+      else if (cai === 'installed' && mtCai.open) { const b = document.createElement('button'); b.className = 'chinh'; b.type = 'button'; b.textContent = 'Mở app trên máy'; b.onclick = () => mtCai.open().catch(() => {}); hc.append(b); }
+      else hc.textContent = 'Mở trang này trong ứng dụng Claude trên máy tính (Claude desktop), bấm menu của artifact → “Install as app”.';
+      return;
+    }
+    let dau = noi[k] || noi.hd || noi.sk || '';
+    if (!dau) { try { dau = await mt.os.homedir(); } catch (e) { dau = '~'; } }
+    await diToi(dau);
+  }
+  async function diToi(duong) {
+    const o = $('hop-noi');
+    let muc = [];
+    try { muc = (await mt.fs.readdir(duong)).filter(d => d.isDirectory && !d.name.startsWith('.') && !d.name.startsWith('$')).map(d => d.name).sort((a, b) => a.localeCompare(b, 'vi')); hopDuong = duong; }
+    catch (e) {
+      if (/EPERM/.test(e.message || '')) { o.innerHTML = '<p class="loi">App chưa được phép đọc ghi file trên máy. Bấm “Cho phép” khi app hỏi, hoặc mở phần Quyền của app.</p><div class="nhanh"><button type="button" id="hop-quyen">Mở phần quyền</button><button type="button" id="hop-dong">Đóng</button></div>'; $('hop-quyen').onclick = () => mt.permissions.manage().catch(() => {}); $('hop-dong').onclick = dongHop; return; }
+      muc = []; hopDuong = duong;
+    }
+    let nhanh = [];
+    try { const h = await mt.os.homedir(); nhanh = [['Thư mục nhà', h], ['Desktop', noiDuong(h, 'Desktop')], ['Documents', noiDuong(h, 'Documents')], ['Downloads', noiDuong(h, 'Downloads')]]; } catch (e) {}
+    if (win) for (const o of 'CDEFG') nhanh.push([o + ':', o + ':\\']);
+    o.innerHTML = `<p class="mute">Đang ở</p><p class="duong">${esc(hopDuong)}</p>
+      <div class="nhanh">${nhanh.map(([t, d], i) => `<button type="button" data-n="${i}">${esc(t)}</button>`).join('')}<button type="button" id="hop-len">↑ Lên một cấp</button></div>
+      <ul>${muc.map((m, i) => `<li><button type="button" data-m="${i}">${esc(m)}</button></li>`).join('') || '<li class="mute" style="padding:12px">Không có thư mục con</li>'}</ul>
+      <div class="nhanh"><input id="hop-moi" placeholder="Tên thư mục mới" style="flex:1 1 160px"><button type="button" id="hop-tao">Tạo thư mục</button></div>
+      <div class="nhanh"><button type="button" class="chinh" id="hop-chon">Lưu vào thư mục này</button><button type="button" id="hop-dong">Hủy</button></div>`;
+    o.querySelectorAll('[data-m]').forEach(b => b.onclick = () => diToi(noiDuong(hopDuong, muc[+b.dataset.m])));
+    o.querySelectorAll('[data-n]').forEach(b => b.onclick = () => diToi(nhanh[+b.dataset.n][1]));
+    $('hop-len').onclick = () => { const c = hopDuong.replace(/[\\/]+$/, ''); const i = Math.max(c.lastIndexOf('/'), c.lastIndexOf('\\')); diToi(i > 0 ? c.slice(0, i) + (/^[A-Za-z]:$/.test(c.slice(0, i)) ? '\\' : '') : (win ? c.slice(0, 3) : '/')); };
+    $('hop-tao').onclick = async () => { const t = $('hop-moi').value.trim().replace(/[\\/:*?"<>|]+/g, '_'); if (!t) return; try { await mt.fs.mkdir(noiDuong(hopDuong, t), { recursive: true }); diToi(noiDuong(hopDuong, t)); } catch (e) { $('hop-moi').value = ''; $('hop-moi').placeholder = 'Không tạo được: ' + e.message; } };
+    $('hop-chon').onclick = () => { noi[hopK] = hopDuong; try { localStorage.setItem(KHOA_NOI, JSON.stringify(noi)); } catch (e) {} veNoi(); bao(hopK, 'mute', 'File sẽ được lưu vào thư mục này.'); dongHop(); };
+    $('hop-dong').onclick = dongHop;
+  }
+  document.querySelectorAll('.chon-noi').forEach(b => b.addEventListener('click', () => moHop(b.closest('.luu').id.slice(4))));
+  let mtCai = null;
+  function datTenMacDinh() {
+    const td = $('tieude').value.trim() || `BẢNG KÊ HÓA ĐƠN ĐẦU VÀO QUÝ ${Xuat.quyCua(ds)}`;
+    const q = (td.match(/QUÝ\s*(\d)\s*\/\s*(\d{4})/i) || []);
+    if (!$('ten-hd').dataset.sua) $('ten-hd').value = q[1] ? `BKHDVAO_Q${q[1]}_${q[2]}.xlsx` : 'BKHDVAO.xlsx';
+  }
+  $('ten-hd').addEventListener('input', () => { $('ten-hd').dataset.sua = '1'; ghiDe = null; });
+  $('ten-sk').addEventListener('input', () => { ghiDe = null; });
+  $('b-tai').addEventListener('click', async () => {
+    const td = $('tieude').value.trim() || `BẢNG KÊ HÓA ĐƠN ĐẦU VÀO QUÝ ${Xuat.quyCua(ds)}`;
+    const buf = await Xuat.bangKe(ExcelJS, ds, td);
+    await luuFile('hd', buf);
+  });
+  vungTha($('tha-hd'), $('f-hd'), docHd);
+
+  // ------------------------------------------------ SAO KÊ
+  let ocr = null;
+  async function layOcr(baoTien) {
+    if (ocr) return ocr;
+    const nap = src => new Promise((ok, loi) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => loi(new Error('không tải được bộ nhận dạng chữ')); document.head.append(s); });
+    baoTien('Đang chuẩn bị bộ nhận dạng chữ tiếng Việt (lần đầu mất khoảng nửa phút)…');
+    if (!window.Tesseract) await nap('lib/tesseract.min.js');
+    ocr = await Tesseract.createWorker('vie', 1, {
+      workerPath: new URL('lib/ocr-worker.js', location.href).href,
+      corePath: new URL('lib', location.href).href,
+      langPath: new URL('lang', location.href).href,
+      workerBlobURL: false, gzip: true, cacheMethod: 'none'
+    });
+    await ocr.setParameters({ tessedit_pageseg_mode: '6' });
+    return ocr;
+  }
+  function tien(phan, chu) { $('tien-sk').classList.remove('an'); $('tien-i').style.width = Math.round(phan * 100) + '%'; $('tien-t').textContent = chu; }
+  async function docSk(files) {
+    const f = files.find(x => /\.pdf$/i.test(x.name));
+    if (!f) return;
+    $('kq-sk').classList.add('an');
+    tenSk = f.name;
+    try {
+      const doc = await moPdf(f), chus = [], k = 300 / 72;
+      for (let p = 1; p <= doc.numPages; p++) {
+        const pg = await doc.getPage(p);
+        const { vp, items } = await itemsTrang(pg);
+        if (items.reduce((s, i) => s + i.str.trim().length, 0) > 200) {
+          tien((p - 1) / doc.numPages, `Đang đọc trang ${p}/${doc.numPages}…`);
+          for (const it of items) {
+            const tu = it.str.split(/(\s+)/); let x = it.x; const cw = it.w / Math.max(it.str.length, 1);
+            for (const t of tu) { if (t.trim()) chus.push({ t, x0: x * k, x1: (x + cw * t.length) * k, y: it.y * k, h: it.h * k, trang: p - 1 }); x += cw * t.length; }
+          }
+        } else {
+          const w = await layOcr(s => tien((p - 1) / doc.numPages, s));
+          tien((p - 1) / doc.numPages, `Đang nhận dạng chữ trang ${p}/${doc.numPages}…`);
+          const v = pg.getViewport({ scale: k }), cv = document.createElement('canvas');
+          cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+          const ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+          await pg.render({ canvasContext: ctx, viewport: v }).promise;
+          const im = ctx.getImageData(0, 0, cv.width, cv.height), a = im.data;
+          for (let i = 0; i < a.length; i += 4) a[i + 1] = a[i + 2] = a[i];   // giữ kênh đỏ: dấu đỏ thành trắng
+          ctx.putImageData(im, 0, 0);
+          const r = await w.recognize(cv, {}, { blocks: true });
+          for (const b of r.data.blocks || []) for (const pa of b.paragraphs) for (const l of pa.lines) for (const wd of l.words)
+            chus.push({ t: wd.text, x0: wd.bbox.x0, x1: wd.bbox.x1, y: wd.bbox.y0, h: wd.bbox.y1 - wd.bbox.y0, trang: p - 1 });
+          cv.width = cv.height = 0;
+        }
+      }
+      tien(1, 'Đang tách giao dịch…');
+      sk = SaoKe.doc(chus);
+      sk.gd.forEach(g => { g.phanLoai = SaoKe.phanLoai(g); });
+      veSk();
+      $('tien-sk').classList.add('an');
+    } catch (e) {
+      tien(1, '✗ ' + (e.message || e));
+    }
+  }
+  const LOAI = [...new Set(SaoKe.QUY_TAC.map(q => q.l).concat(['Tiền vào khác', 'Tiền ra khác']))];
+  function veSk() {
+    if (!sk) return;
+    const g = sk.gd, sNo = g.reduce((s, x) => s + (x.no || 0), 0), sCo = g.reduce((s, x) => s + (x.co || 0), 0);
+    const tt = sk.thongTin;
+    $('sk-ten').textContent = tenSk;
+    $('sk-tt').textContent = [tt.nganHang, tt.chuTk, tt.soTk && 'TK ' + tt.soTk, tt.tuNgay && `${tt.tuNgay} – ${tt.denNgay}`].filter(Boolean).join(' · ');
+    $('k-n').textContent = g.length; $('k-no').textContent = vnd(sNo); $('k-co').textContent = vnd(sCo);
+    $('k-du').textContent = vnd((sk.soDuDau || 0) + sCo - sNo);
+    const kt = [];
+    if (sk.tongNo != null) kt.push(['tổng tiền ra', sNo, sk.tongNo]);
+    if (sk.tongCo != null) kt.push(['tổng tiền vào', sCo, sk.tongCo]);
+    if (sk.soDuCuoi != null && sk.soDuDau != null) kt.push(['số dư cuối kỳ', sk.soDuDau + sCo - sNo, sk.soDuCuoi]);
+    const vang = g.filter(x => x.ghiChu.length).length;
+    $('k-kt').innerHTML = kt.map(([t, a, b]) => a === b ? `<span class="ok">✓ Khớp ${t} trên sao kê</span>` : `<span class="loi">✗ Lệch ${t}: bảng ${vnd(a)} / sao kê ${vnd(b)}</span>`).join('') +
+      (vang ? `<span class="loi">${vang} dòng cần xem lại (tô vàng)</span>` : '<span class="ok">Không có dòng nào cần xem lại</span>');
+    const chi = $('chi-vang').checked;
+    const q = $('tra-sk').value.trim();
+    const hien = g.map(x => (!chi || x.ghiChu.length) && (!q || khop(q, bo([ngayVN(x.ngay), x.gio, x.moTa, x.doiUng, x.soTkDoiUng, x.soGd, x.phanLoai].join(' | ')), [x.no, x.co, x.du].filter(v => v != null).map(String), [chiSo(x.soTkDoiUng), chiSo(x.soGd)])));
+    const nh = hien.filter(Boolean).length;
+    $('tra-sk-kq').textContent = q ? (nh ? `Tìm thấy ${nh} / ${g.length} giao dịch` : `Không có giao dịch nào khớp “${q}”`) : '';
+    $('tra-sk-kq').className = q && !nh ? 'loi' : 'mute';
+    $('bang-sk').tBodies[0].innerHTML = g.map((x, i) => !hien[i] ? '' : `<tr class="${x.ghiChu.length ? 'vang' : ''}">
+      <td>${i + 1}</td><td>${esc(ngayVN(x.ngay))}<span class="mute" style="display:block;font-size:12px">${esc(x.gio)}</span></td>
+      <td>${esc(x.moTa)}${x.ghiChu.map(c => `<span class="lu">${esc(c)}</span>`).join('')}</td>
+      <td class="n">${x.no ? vnd(x.no) : ''}</td><td class="n">${x.co ? vnd(x.co) : ''}</td><td class="n">${vnd(x.du)}</td>
+      <td>${esc(x.doiUng)}${x.soTkDoiUng ? `<span class="mute" style="display:block;font-size:12px">${esc(x.soTkDoiUng)}</span>` : ''}</td>
+      <td><select data-g="${i}" aria-label="Phân loại giao dịch ${i + 1}">${LOAI.map(l => `<option${l === x.phanLoai ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></td></tr>`).join('');
+    $('kq-sk').classList.remove('an');
+    $('tha-sk').classList.add('gon');
+    $('ten-sk').value = tenSk.replace(/\.pdf$/i, '') + '.xlsx';
+  }
+  $('bang-sk').addEventListener('change', e => { const i = e.target.dataset.g; if (i != null) sk.gd[+i].phanLoai = e.target.value; });
+  $('chi-vang').addEventListener('change', veSk);
+  $('tra-sk').addEventListener('input', veSk);
+  $('b-tai-sk').addEventListener('click', async () => {
+    if (!sk) return;
+    const buf = await Xuat.saoKe(ExcelJS, sk, tenSk, SaoKe.phanLoai);
+    await luuFile('sk', buf);
+  });
+  vungTha($('tha-sk'), $('f-sk'), docSk);
+
+  // ------------------------------------------------ khởi động
+  veHd();
+  veNoi();
+  const hot = window.claude && window.claude.hot;
+  if (hot) {
+    hot.snapshot(() => ({ ds, mst: $('mst').value, tieude: $('tieude').value }));
+    if (hot.ready) hot.ready(d => { if (d && d.ds && !ds.length) { nap(d); veHd(); } });
+  }
+  if (window.claude && window.claude.use) {
+    window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+    window.claude.use('desktop').then(async d => {
+      if (!d) return;
+      mtCai = d.install;
+      if (d.fs) {
+        mt = d;
+        try { win = (await d.os.platform()) === 'win32'; } catch (e) {}
+        try { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+          x.fillStyle = '#0d7680'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#fff'; x.fillRect(62, 40, 116, 160);
+          x.fillStyle = '#0d7680'; [76, 104, 132].forEach((y, i) => x.fillRect(82, y, i === 2 ? 52 : 76, 12));
+          x.fillStyle = '#990f3d'; x.beginPath(); x.arc(178, 182, 46, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(158, 176, 40, 12); x.fillRect(172, 162, 12, 40);
+          d.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {}); } catch (e) {}
+        veNoi();
+      } else if (d.install) { try { cai = await d.install.state(); } catch (e) {} }
+    }).catch(() => {});
+  }
+}
+</script>
+</body>
+</html>
